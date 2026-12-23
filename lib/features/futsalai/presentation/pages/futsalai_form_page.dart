@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+
 import '../../domain/entities/program_ai_entity.dart';
 import '../bloc/futsalai_bloc.dart';
 import '../bloc/futsalai_event.dart';
@@ -42,6 +43,8 @@ class _FutsalAiFormPageState extends State<FutsalAiFormPage> {
 
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
+
     _bloc.add(
       SubmitProgramAiForm(
         ProgramAiEntity(
@@ -54,6 +57,16 @@ class _FutsalAiFormPageState extends State<FutsalAiFormPage> {
     );
   }
 
+  void _reset() {
+    _catatanController.clear();
+    setState(() {
+      _posisi = 'Anchor';
+      _targetLatihan = 'Stamina & Sprint';
+      _frekuensi = 3;
+    });
+    _bloc.add(const ResetProgramAiForm());
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -62,7 +75,10 @@ class _FutsalAiFormPageState extends State<FutsalAiFormPage> {
         initialData: _bloc.state,
         stream: _bloc.stream,
         builder: (context, snapshot) {
-          final state = snapshot.data ?? FutsalAiInitial();
+          final state = snapshot.data ?? const FutsalAiInitial();
+          final isSubmitting = state is FutsalAiSubmitting;
+          final colorScheme = Theme.of(context).colorScheme;
+
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Form(
@@ -71,32 +87,48 @@ class _FutsalAiFormPageState extends State<FutsalAiFormPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   DropdownButtonFormField<String>(
-                    initialValue: _posisi,
-                    decoration: const InputDecoration(labelText: 'Posisi Utama'),
+                    value: _posisi,
+                    decoration: const InputDecoration(
+                      labelText: 'Posisi Utama',
+                      border: OutlineInputBorder(),
+                    ),
                     items: const ['Anchor', 'Flank', 'Pivot', 'Kiper']
                         .map((p) => DropdownMenuItem(value: p, child: Text(p)))
                         .toList(),
-                    onChanged: (v) => setState(() => _posisi = v ?? _posisi),
+                    onChanged: isSubmitting
+                        ? null
+                        : (v) => setState(() => _posisi = v ?? _posisi),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    initialValue: _targetLatihan,
-                    decoration: const InputDecoration(labelText: 'Target Latihan'),
-                    items: const [
-                      'Stamina & Sprint',
-                      'Ball Control & Passing',
-                      'Finishing & Positioning',
-                    ]
-                        .map((t) => DropdownMenuItem(value: t, child: Text(t)))
-                        .toList(),
-                    onChanged: (v) =>
-                        setState(() => _targetLatihan = v ?? _targetLatihan),
+                    value: _targetLatihan,
+                    decoration: const InputDecoration(
+                      labelText: 'Target Latihan',
+                      border: OutlineInputBorder(),
+                    ),
+                    items:
+                        const [
+                              'Stamina & Sprint',
+                              'Ball Control & Passing',
+                              'Finishing & Positioning',
+                            ]
+                            .map(
+                              (t) => DropdownMenuItem(value: t, child: Text(t)),
+                            )
+                            .toList(),
+                    onChanged: isSubmitting
+                        ? null
+                        : (v) => setState(
+                            () => _targetLatihan = v ?? _targetLatihan,
+                          ),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
-                    initialValue: _frekuensi,
-                    decoration:
-                        const InputDecoration(labelText: 'Frekuensi / Minggu'),
+                    value: _frekuensi,
+                    decoration: const InputDecoration(
+                      labelText: 'Frekuensi / Minggu',
+                      border: OutlineInputBorder(),
+                    ),
                     items: const [2, 3, 4, 5]
                         .map(
                           (f) => DropdownMenuItem(
@@ -105,24 +137,52 @@ class _FutsalAiFormPageState extends State<FutsalAiFormPage> {
                           ),
                         )
                         .toList(),
-                    onChanged: (v) => setState(() => _frekuensi = v ?? _frekuensi),
+                    onChanged: isSubmitting
+                        ? null
+                        : (v) => setState(() => _frekuensi = v ?? _frekuensi),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _catatanController,
+                    enabled: !isSubmitting,
                     maxLines: 3,
                     decoration: const InputDecoration(
                       labelText: 'Catatan Kondisi (opsional)',
                       hintText: 'Contoh: fokus pemulihan otot betis',
+                      border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 20),
                   FilledButton(
-                    onPressed: state is FutsalAiSubmitting ? null : _submit,
-                    child: const Text('Buat Draft Program (Contoh)'),
+                    onPressed: isSubmitting ? null : _submit,
+                    child: isSubmitting
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Buat Draft Program'),
                   ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: isSubmitting ? null : _reset,
+                    child: const Text('Reset Form'),
+                  ),
+                  if (state is FutsalAiError) ...[
+                    const SizedBox(height: 16),
+                    Card(
+                      color: colorScheme.errorContainer,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(
+                          state.message,
+                          style: TextStyle(color: colorScheme.onErrorContainer),
+                        ),
+                      ),
+                    ),
+                  ],
                   if (state is FutsalAiDraftReady) ...[
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(12),
@@ -130,12 +190,28 @@ class _FutsalAiFormPageState extends State<FutsalAiFormPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Preview Data Contoh',
+                              'Ringkasan Input',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${state.program.posisi} • ${state.program.targetLatihan} • ${state.program.frekuensiPerMinggu}x/minggu',
+                            ),
+                            if (state.program.catatanKondisi.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text('Catatan: ${state.program.catatanKondisi}'),
+                            ],
+                            const Divider(height: 20),
+                            const Text(
+                              'Preview Draft Program',
                               style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 8),
                             for (final drill in state.sampleDrills)
-                              Text('• $drill'),
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: Text('• $drill'),
+                              ),
                           ],
                         ),
                       ),
@@ -150,4 +226,3 @@ class _FutsalAiFormPageState extends State<FutsalAiFormPage> {
     );
   }
 }
-

@@ -1,11 +1,15 @@
 ﻿import '../../domain/entities/program_ai_entity.dart';
 
-sealed class FutsalAiEvent {}
+sealed class FutsalAiEvent {
+  const FutsalAiEvent();
+}
 
 class SubmitProgramAiForm extends FutsalAiEvent {
   final ProgramAiEntity input;
 
-  SubmitProgramAiForm(this.input);
+  const SubmitProgramAiForm(this.input);
 }
 
-class ResetProgramAiForm extends FutsalAiEvent {}
+class ResetProgramAiForm extends FutsalAiEvent {
+  const ResetProgramAiForm();
+}

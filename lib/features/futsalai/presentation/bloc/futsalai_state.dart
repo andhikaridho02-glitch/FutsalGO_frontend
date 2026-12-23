@@ -16,10 +16,7 @@ class FutsalAiDraftReady extends FutsalAiState {
   final ProgramAiEntity program;
   final List<String> sampleDrills;
 
-  const FutsalAiDraftReady({
-    required this.program,
-    required this.sampleDrills,
-  });
+  const FutsalAiDraftReady({required this.program, required this.sampleDrills});
 }
 
 class FutsalAiError extends FutsalAiState {
